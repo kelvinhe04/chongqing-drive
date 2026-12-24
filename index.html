@@ -1,15 +1,21 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#161b4a">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2a0f55">
 <title>Kelvin He, Chongqing Drive</title><meta name="description" content="Portafolio de Kelvin He en un mundo 3D: maneja por Chongqing y Guilin y descubre sus proyectos.">
 <meta property="og:title" content="Kelvin He, Chongqing Drive"><meta property="og:description" content="Un portafolio que se maneja. Chongqing, Guilin y todos mis proyectos."><meta property="og:type" content="website"><meta property="og:url" content="https://kelvinhe04.github.io/chongqing-drive/"><meta property="og:image" content="https://kelvinhe04.github.io/chongqing-drive/img/portada.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/src/ui/style.css">
 </head>
 <body><div id="app"></div>
-<div id="intro"><div class="gantry"><div class="sign"><div class="row"><span class="zh" lang="zh">重庆</span><span class="km"><span id="km">0</span><small> %</small></span></div><h1>Kelvin He</h1><p id="ip">Un portafolio que se maneja. Mis proyectos están repartidos por la ciudad.</p><div class="bar" id="ibar"><i></i></div><div class="go" id="igo"></div></div></div></div>
+<div id="intro"><svg id="aro" aria-hidden="true"><path class="pista" pathLength="1"/><path class="luz" pathLength="1"/></svg><img id="coche" alt="" hidden><div class="pie"><h1>Kelvin He</h1><p id="ip">Un portafolio que se maneja. Mis proyectos están repartidos por la ciudad.</p><p id="km" role="status"></p><div class="go" id="igo"></div></div></div>
 <div id="fade"></div>
 <noscript>Esta página necesita JavaScript. Mis proyectos están en github.com/kelvinhe04</noscript>
-<script>(function(){var ok=0;try{ok=!!document.createElement('canvas').getContext('webgl2')}catch(e){}window.falla=function(){if(window.READY)return;document.getElementById('ibar').hidden=true;document.getElementById('ip').textContent='Tu navegador no pudo abrir el mundo 3D. Aquí están mis proyectos y mi CV.';document.getElementById('igo').innerHTML='<a class="btn oro" href="https://github.com/kelvinhe04">GitHub</a><a class="btn claro" href="./cv/Kelvin_He_CV_ES.pdf">CV</a>'};if(!ok)window.falla();addEventListener('error',function(e){if(!e.target||e.target===window||e.target.tagName==='SCRIPT')window.falla()},true);addEventListener('unhandledrejection',function(){window.falla()})})()</script>
+<script>(function(){var ok=0,$=function(i){return document.getElementById(i)},sv={};try{ok=!!document.createElement('canvas').getContext('webgl2')}catch(e){}try{sv=JSON.parse(localStorage.getItem('cq-save'))||{}}catch(e){}
+/* encuadre de la portada, igual aqui y en la escena 3D: el aro de carga cae justo donde luego se enciende la ciudad */
+window.ENT=function(){var W=innerWidth,H=innerHeight,por=W<H,low=H<520,pit=por?.82:.5,yaw=.3,tan=Math.tan(14*Math.PI/180),R=por?14.4:16.6,cy=por?.4:low?.37:.455,al=por?.3:low?.26:.285,D=Math.max(R*H/2/(.45*W*tan),R*Math.sin(pit)/(al*2*tan));return{W:W,H:H,R:R,D:D,yaw:yaw,pit:pit,tan:tan,cy:cy,al:al,x:por?-46.8:-45.9,z:por?-86.6:-87.2}};
+function dib(){var e=ENT(),cy=Math.cos(e.yaw),sy=Math.sin(e.yaw),cp=Math.cos(e.pit),sp=Math.sin(e.pit),P=function(x,z){var q=e.D-(x*sy*cp+z*cy*cp),k=e.H/2/(q*e.tan);return[e.W/2+(x*cy-z*sy)*k,e.H*e.cy+(x*sy*sp+z*cy*sp)*k,k]},d='',i,a,p,m=0;for(i=0;i<=96;i++){a=.3-i/96*Math.PI*2;p=P(Math.sin(a)*e.R,Math.cos(a)*e.R);m=Math.max(m,p[1]);d+=(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}
+[].forEach.call(document.querySelectorAll('#aro path'),function(x){x.setAttribute('d',d)});var c=P(-42.5-e.x,-83.5-e.z),im=$('coche'),w=c[2]*8;if(im){im.style.cssText='left:'+(c[0]-w/2)+'px;top:'+(c[1]-w/2)+'px;width:'+w+'px';im.hidden=(sv.car&&sv.car!=='765lt')||(sv.col&&sv.col['765lt']);var u=e.W<e.H?'./img/coche-v.webp':'./img/coche.webp';if(!im.hidden&&im.getAttribute('src')!==u)im.src=u}$('intro').style.setProperty('--y',m+'px')}
+if($('intro')){dib();addEventListener('resize',function(){$('intro')&&dib()})}
+window.falla=function(){if(window.READY)return;$('intro').className='mal';$('km').hidden=true;$('ip').textContent='Tu navegador no pudo abrir el mundo 3D. Aquí están mis proyectos y mi CV.';$('igo').innerHTML='<a class="btn oro" href="https://github.com/kelvinhe04">GitHub</a><a class="btn" href="./cv/Kelvin_He_CV_ES.pdf">CV</a>'};if(!ok)window.falla();addEventListener('error',function(e){if(!e.target||e.target===window||e.target.tagName==='SCRIPT')window.falla()},true);addEventListener('unhandledrejection',function(){window.falla()})})()</script>
 <script type="module" src="/src/main.js"></script></body>
 </html>

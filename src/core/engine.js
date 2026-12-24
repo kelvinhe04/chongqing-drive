@@ -1,6 +1,6 @@
 // Motor: render, luz con ciclo de dia, posproceso y material compartido del mundo
 import * as THREE from 'three';
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset, VignetteEffect, TiltShiftEffect, ToneMappingEffect, ToneMappingMode, KernelSize } from 'postprocessing';
+import { Effect, EffectAttribute, EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset, VignetteEffect, TiltShiftEffect, ToneMappingEffect, ToneMappingMode, KernelSize } from 'postprocessing';
 import { lerp, clamp, smooth } from './util.js';
 
 export const touch = matchMedia('(pointer: coarse)').matches;
@@ -51,12 +51,22 @@ export function applyDay() {
 export function fogFor(d) { const n = Math.max(44, d * 1.42), f = Math.max(150, d * 4.4); U.uFogR.value.set(n, f); scene.fog.near = n; scene.fog.far = f; }
 export function followSun(p) { const s = sun.shadow.camera, tx = (s.right - s.left) / sun.shadow.mapSize.x; const x = Math.round(p.x / tx) * tx, z = Math.round(p.z / tx) * tx; sun.target.position.set(x, p.y, z); sun.position.set(x, p.y, z).addScaledVector(day.dir, 110); sun.target.updateMatrixWorld(); }
 
+// ---------- disco de luz: la portada y las fichas dejan ver solo un circulo de ciudad; lo demas queda a oscuras ----------
+export const VACIO = '#2a0f55'; const RU = { inv: { value: new THREE.Matrix4() }, cen: { value: new THREE.Vector2() }, rad: { value: 0 }, vac: { value: new THREE.Color(VACIO) }, luzc: { value: new THREE.Color('#ffb052') } };
+class Disco extends Effect { constructor() { super('Disco', `uniform mat4 inv; uniform vec2 cen; uniform float rad; uniform vec3 vac,luzc;
+void mainImage(const in vec4 c, const in vec2 uv, const in float depth, out vec4 o){ if(rad>9e4){ o=c; return; } vec4 w=inv*vec4(vec3(uv,depth)*2.-1.,1.); w/=w.w; float d=depth>.99999?1e5:length(w.xz-cen); d+=(sin(w.x*.83+w.z*.31)+sin(w.z*1.07-w.x*.45))*.22*smoothstep(20.,40.,rad); float an=.35+rad*.035, e=rad-d, on=smoothstep(0.,1.5,rad);
+ vec3 q=mix(c.rgb,luzc,exp(-max(e,0.)/an*1.7)*.92); vec3 f=vac+luzc*exp(min(e,0.)/an*.55)*.34*on; o=vec4(mix(f,q,smoothstep(0.,.08+rad*.004,e)*on),1.); }`, { attributes: EffectAttribute.DEPTH, uniforms: new Map(Object.entries(RU)) }); }
+  update() { RU.inv.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert(); } }
+export function nitido(k) { if (tilt) { const v = .62 + k * 1.6; if (Math.abs(tilt.focusArea - v) > .01) tilt.focusArea = v; } }
+export function disco(r, x, z) { RU.rad.value = r; if (x !== undefined) RU.cen.value.set(x, z); }
+
 // ---------- posproceso ----------
 export let composer, bloom; export let tilt; let fxPass;
 export function setupPost() {
   composer?.dispose(); composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 }); composer.addPass(new RenderPass(scene, camera));
   bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 1.0, luminanceSmoothing: .35, intensity: .8, radius: .74, levels: 7 }); const tm = new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }), vig = new VignetteEffect({ darkness: .34, offset: .3 });
-  fxPass = new EffectPass(camera, bloom, tm, vig); composer.addPass(fxPass); if (P().smaa) composer.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.HIGH }))); tilt = null; if (P().tilt) { tilt = new TiltShiftEffect({ offset: 0, rotation: 0, focusArea: .62, feather: .34, kernelSize: KernelSize.SMALL, resolutionScale: .5 }); composer.addPass(new EffectPass(camera, tilt)); }
+  for (const e of [bloom, tm, vig]) e.setAttributes(EffectAttribute.DEPTH); // mismo atributo: asi el disco queda de ultimo y su color es exacto
+  fxPass = new EffectPass(camera, bloom, tm, vig, new Disco()); composer.addPass(fxPass); if (P().smaa) composer.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.HIGH }))); tilt = null; if (P().tilt) { tilt = new TiltShiftEffect({ offset: 0, rotation: 0, focusArea: .62, feather: .34, kernelSize: KernelSize.SMALL, resolutionScale: .5 }); composer.addPass(new EffectPass(camera, tilt)); }
 }
 export function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, P().dpr)); renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); composer?.setSize(w, h); U.uAspect.value = w / h; }
 export function setQuality(l, keep = true) { Q.level = l; if (keep) localStorage.setItem('cq-quality', l); sun.shadow.mapSize.set(P().shadow, P().shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; camera.far = P().far * 1.9; setupPost(); resize(); }

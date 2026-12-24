@@ -6,11 +6,11 @@ export const KEYS = () => [[['W', 'A', 'S', 'D'], t('Manejar', 'Drive')], [['Shi
 export const keyGrid = (n = 99) => KEYS().slice(0, n).map(([k, v]) => [h('div', {}, k.map(x => h('kbd', {}, x))), h('span', {}, v)]);
 export function init(d) { D = d; document.body.append(root); build(); onLang(build); onChange(radio); touch(); events(); }
 function build() { const b = (i, tx, f, c) => h('button', { class: c, 'aria-label': tx, onclick: e => { e.currentTarget.blur(); f(); } }, i ? ic(i, 22) : null, h('span', {}, tx)); const keep = E.kOff; root.replaceChildren(
-  h('button', { id: 'plate', class: 'sign', onclick: () => D.list('about') }, h('b', {}, ME.short), h('span', {}, L(ME.role))),
+  h('button', { id: 'plate', onclick: () => D.list('about') }, h('b', { class: 'vol' }, ME.short), h('span', {}, L(ME.role))),
   h('div', { id: 'tools' }, b('list', t('Portafolio', 'Portfolio'), () => D.list('projects')), b('map', t('Mapa', 'Map'), () => fire('map')), b('car', t('Garaje', 'Garage'), () => fire('garage')), b('gear', t('Ajustes', 'Settings'), () => fire('settings')), b('', save.lang === 'es' ? 'EN' : 'ES', () => setLang(save.lang === 'es' ? 'en' : 'es'), 'lg')),
-  h('button', { id: 'mini', 'aria-label': t('Abrir mapa', 'Open map'), onclick: () => fire('map') }, E.mc = h('canvas')), E.st = h('div', { id: 'street', class: 'sign' }),
+  h('button', { id: 'mini', 'aria-label': t('Abrir mapa', 'Open map'), onclick: () => fire('map') }, E.mc = h('canvas')), E.st = h('div', { id: 'street' }),
   h('div', { id: 'dash' }, E.sp = h('div', { id: 'speed' }, E.spn = h('span', {}, '0'), h('small', {}, 'km/h')), E.ab = h('div', { id: 'abil', class: 'act' }, E.abi = h('i'), h('kbd', {}, 'F'), E.abn = h('span')), E.ra = h('div', { id: 'radio' })),
-  E.pr = h('button', { id: 'prompt', class: 'sign', onclick: () => fire('enter') }), E.to = h('div', { id: 'toasts', role: 'status', 'aria-live': 'polite' }), E.co = h('div', { id: 'combo' }), E.cn = h('div', { id: 'count' }), E.rb = h('div', { id: 'racebar', class: 'sign', hidden: true }), E.ke = h('div', { id: 'keys', class: keep ? 'off' : '' }, keyGrid(10)), E.tc ?? '');
+  E.pr = h('button', { id: 'prompt', class: 'placa', onclick: () => fire('enter') }), E.to = h('div', { id: 'toasts', role: 'status', 'aria-live': 'polite' }), E.co = h('div', { id: 'combo' }), E.cn = h('div', { id: 'count' }), E.rb = h('div', { id: 'racebar', class: 'placa', hidden: true }), E.ke = h('div', { id: 'keys', class: keep ? 'off' : '' }, keyGrid(10)), E.tc ?? '');
   MM.mount(E.mc); radio(); ability(D.car()); prompt(GP.near); }
 export function ability(c) { if (c && E.abn) E.abn.textContent = L(ABIL[c.ab].name); }
 export const hideKeys = () => { E.kOff = 1; E.ke.classList.add('off'); };
