@@ -1,6 +1,6 @@
 // Camara: vista fija en angulo como la de Bruno (por defecto) o persecucion
 import * as THREE from 'three'; import { camera } from '../core/engine.js'; import { clamp, lerp, damp } from '../core/util.js'; import { groundY } from '../world/ground.js';
-export const cam = { mode: 'fija', yaw: .49, pitch: .68, d: 30, zoom: 1, oy: 0, op: 0, shake: 0, f: new THREE.Vector3(), over: null, k: 0, t: 0, wide: 1.3, went: 0 }; const tgt = new THREE.Vector3(), des = new THREE.Vector3(), look = new THREE.Vector3(), cy = { y: 0 }, tmp = new THREE.Vector3(); let ay = 0;
+export const cam = { mode: 'fija', yaw: .49, pitch: .61, d: 33, zoom: 1, oy: 0, op: 0, shake: 0, f: new THREE.Vector3(), over: null, k: 0, t: 0, wide: 1.3, went: 0 }; const tgt = new THREE.Vector3(), des = new THREE.Vector3(), look = new THREE.Vector3(), cy = { y: 0 }, tmp = new THREE.Vector3(); let ay = 0;
 export function setMode(m) { cam.mode = m; }
 export function dragBy(dx, dy) { cam.oy -= dx * .005; cam.op = clamp(cam.op + dy * .0035, -.42, .62); cam.t = 0; }
 export function wheel(d) { cam.zoom = clamp(cam.zoom * (1 + Math.sign(d) * .08), .55, 1.75); }

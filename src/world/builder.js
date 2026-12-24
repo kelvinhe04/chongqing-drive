@@ -12,15 +12,18 @@ export class Builder {
   // poligono convexo; o: {c, g: brillo, p: patron, s: semilla, uv}
   poly(pts, o, n) {
     const q = pts.map(p => this._t(p)), c = this.chunk(q[0]), b = c.P.length / 3, col = rgb(o.c); if (!n) { const [a, d, e] = q, u = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], v = [e[0] - a[0], e[1] - a[1], e[2] - a[2]]; n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; n = n.map(x => x / l); } else if (!Array.isArray(n[0])) n = this._n(n);
-    q.forEach((p, i) => { c.P.push(...p); c.N.push(...(Array.isArray(n[0]) ? this._n(n[i]) : n)); const cl = o.cs ? rgb(o.cs[i]) : col; c.C.push(...cl); c.A.push(o.g ?? 0, o.p ?? 0, o.s ?? 0, 0); c.U.push(...(o.uv ? o.uv[i] : [0, 0])); }); for (let i = 1; i < q.length - 1; i++) c.I.push(b, b + i, b + i + 1); return this;
+    q.forEach((p, i) => { c.P.push(...p); c.N.push(...(Array.isArray(n[0]) ? this._n(n[i]) : n)); const cl = o.cs ? rgb(o.cs[i]) : col; c.C.push(...cl); c.A.push(o.g ?? 0, o.p ?? 0, o.s ?? 0, o.sh ?? 0); c.U.push(...(o.uv ? o.uv[i] : [0, 0])); }); for (let i = 1; i < q.length - 1; i++) c.I.push(b, b + i, b + i + 1); return this;
   }
-  // caja con base en y; tapa con color opcional
+  // caja con base en y, cantos redondeados (b = ancho del canto) y tapa con color opcional
   box(x, y, z, w, h, d, o) {
-    const X = w / 2, Z = d / 2, t = o.taper ?? 1, x1 = X * t, z1 = Z * t, s = o.s ?? 0, off = s * 13.7;
-    const f = (a, b, c, e, len) => this.poly([a, b, c, e], { ...o, uv: [[off, 0], [off + len, 0], [off + len, h], [off, h]] });
-    f([x - X, y, z + Z], [x + X, y, z + Z], [x + x1, y + h, z + z1], [x - x1, y + h, z + z1], w); f([x + X, y, z + Z], [x + X, y, z - Z], [x + x1, y + h, z - z1], [x + x1, y + h, z + z1], d); f([x + X, y, z - Z], [x - X, y, z - Z], [x - x1, y + h, z - z1], [x + x1, y + h, z - z1], w); f([x - X, y, z - Z], [x - X, y, z + Z], [x - x1, y + h, z + z1], [x - x1, y + h, z - z1], d);
-    if (!o.noTop) this.poly([[x - x1, y + h, z + z1], [x + x1, y + h, z + z1], [x + x1, y + h, z - z1], [x - x1, y + h, z - z1]], { c: o.top ?? o.c, g: o.topG ?? (o.p ? 0 : o.g), p: o.topP ?? 0, uv: [[0, 0], [w, 0], [w, d], [0, d]] });
-    if (o.bottom) this.poly([[x - X, y, z - Z], [x + X, y, z - Z], [x + X, y, z + Z], [x - X, y, z + Z]], { c: o.c, g: o.g }); return this;
+    const t = o.taper ?? 1, mn = Math.min(w, h * 1.6, d), b = o.b ?? (mn < .16 ? 0 : Math.min(.14, mn * .16)), s = o.s ?? 0, off = s * 13.7, X = w / 2, Z = d / 2, tp = { c: o.top ?? o.c, g: o.topG ?? (o.p ? 0 : o.g), p: o.topP ?? 0 }, Q = (px, py, pz) => { const k = 1 - (1 - t) * py / h; return [x + px * k, y + py, z + pz * k]; };
+    const D = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // caras laterales: normal en x,z
+    for (let i = 0; i < 4; i++) { const [nx, nz] = D[i], hw = i % 2 ? Z : X, hd = i % 2 ? X : Z, L = hw * 2, n = [nx, 0, nz], m = [D[(i + 1) % 4][0], 0, D[(i + 1) % 4][1]], up = [0, 1, 0]; const pt = (u, v, dd) => Q(nz * u + nx * dd, v, -nx * u + nz * dd);
+      this.poly([pt(-hw + b, 0, hd), pt(hw - b, 0, hd), pt(hw - b, h - b, hd), pt(-hw + b, h - b, hd)], { ...o, uv: [[off + b, 0], [off + L - b, 0], [off + L - b, h - b], [off + b, h - b]] }, t === 1 ? n : undefined); if (!b) continue; const e = { c: o.c, g: o.p ? 0 : o.g };
+      this.poly([pt(hw - b, 0, hd), pt(hw, 0, hd - b), pt(hw, h - b, hd - b), pt(hw - b, h - b, hd)], e, [n, m, m, n]); if (o.noTop) continue;
+      this.poly([pt(-hw + b, h - b, hd), pt(hw - b, h - b, hd), pt(hw - b, h, hd - b), pt(-hw + b, h, hd - b)], { c: tp.c, g: tp.g }, [n, n, up, up]); this.poly([pt(hw - b, h - b, hd), pt(hw, h - b, hd - b), pt(hw - b, h, hd - b)], { c: tp.c, g: tp.g }, [n, m, up]); }
+    if (!o.noTop) this.poly([Q(-X + b, h, Z - b), Q(X - b, h, Z - b), Q(X - b, h, -Z + b), Q(-X + b, h, -Z + b)], { ...tp, uv: [[0, 0], [w, 0], [w, d], [0, d]] }, [0, 1, 0]);
+    if (o.bottom) this.poly([Q(-X, 0, -Z), Q(X, 0, -Z), Q(X, 0, Z), Q(-X, 0, Z)], { c: o.c, g: o.g }); return this;
   }
   // cilindro o cono (r0 abajo, r1 arriba)
   cyl(x, y, z, r0, r1, h, o, n = 10) {

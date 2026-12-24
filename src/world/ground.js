@@ -1,7 +1,7 @@
 // Alturas del terreno: rio, meseta de la ciudad, colinas de Guilin, carreteras y explanadas aplanadas
 import { BOUNDS as B, RIVER, Y, ROADS, PADS } from './layout.js';
 import { smooth, lerp, clamp, fbm, noise, sampleSpline, nearest } from '../core/util.js';
-const river = sampleSpline(RIVER.pts, 8);
+export const river = sampleSpline(RIVER.pts, 8);
 export const roads = ROADS.map(r => { const L = sampleSpline(r.pts, 2), x = L.map(p => p[0]), z = L.map(p => p[1]); return { ...r, L, box: [Math.min(...x) - 20, Math.max(...x) + 20, Math.min(...z) - 20, Math.max(...z) + 20] }; });
 export function riverSide(x, z) { const n = nearest(river, x, z); return n.d * -n.side; } // >0 ciudad (norte), <0 Guilin
 export function roadAt(x, z, skip) { let best = null, bd = 1e9; for (const r of roads) { if (r === skip || x < r.box[0] || x > r.box[1] || z < r.box[2] || z > r.box[3]) continue; const n = nearest(r.L, x, z); if (n.d - r.w / 2 < bd) { bd = n.d - r.w / 2; best = { r, d: n.d, y: lerp(r.L[n.i][2], r.L[n.i + 1][2], n.t) }; } } return best; }
@@ -14,10 +14,10 @@ function raw(x, z) {
 }
 export function shape(x, z) {
   let h = raw(x, z), kind = 0, m = 1e9; // m: distancia al borde de carretera/explanada
-  for (const p of PADS) { const d = padDist(p, x, z); if (d < 12) { h = lerp(p.y - .06, h, smooth(1.2, 9, d)); } if (d < m) { m = d; } }
+  for (const p of PADS) { const d = padDist(p, x, z); if (d < 12) { h = lerp(p.y, h, smooth(1.2, 9, d)); } if (d < m) { m = d; } }
   let num = 0, den = 0, near = 1e9;
   for (const r of roads) { if (r.k === 'bridge' || x < r.box[0] || x > r.box[1] || z < r.box[2] || z > r.box[3]) continue; const n = nearest(r.L, x, z), d = n.d - r.w / 2; if (d > 12) continue; const y = lerp(r.L[n.i][2], r.L[n.i + 1][2], n.t), w = 1 / (Math.max(d, 0) + .15) ** 2; num += y * w; den += w; if (d < near) near = d; if (r.k === 'dirt') kind = Math.max(kind, 1 - smooth(-1, .8, d)); }
-  if (den) { const y = num / den; h = lerp(y - (kind > .5 ? 0 : .16), h, smooth(1.4, 10, near)); }
+  if (den) { const y = num / den; h = lerp(y, h, smooth(1.4, 10, near)); }
   return { h, m: Math.min(m, near), dirt: kind, near };
 }
 export const GRID = { s: 2, nx: Math.round((B.x1 - B.x0) / 2) + 1, nz: Math.round((B.z1 - B.z0) / 2) + 1 };
@@ -27,3 +27,5 @@ export function groundY(x, z) { const u = clamp((x - B.x0) / 2, 0, GRID.nx - 1.0
 export const maskAt = (x, z) => { const i = clamp(Math.round((x - B.x0) / 2), 0, GRID.nx - 1), j = clamp(Math.round((z - B.z0) / 2), 0, GRID.nz - 1); return MASK[j * GRID.nx + i]; };
 // altura real de manejo (incluye carretera)
 export function surfaceY(x, z) { let y = groundY(x, z); const r = roadAt(x, z); if (r && r.d < r.r.w / 2) y = Math.max(y, r.y); for (const p of PADS) if (padDist(p, x, z) < 0) y = Math.max(y, p.y); return y; }
+// indices donde el puente ya no pisa otra calle
+export const span = (() => { const M = new Map(); return r => { if (!M.has(r)) { const n = r.L.length, bad = i => { const o = roadAt(r.L[i][0], r.L[i][1], r); return o && o.d < o.r.w / 2 + r.w / 2 + .4; }; let a = 0, b = n - 1; while (a < n / 3 && bad(a)) a++; while (b > n * .66 && bad(b)) b--; M.set(r, [a, b]); } return M.get(r); }; })();

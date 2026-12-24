@@ -30,10 +30,13 @@ export const PADS = [
   { id: 'utp', r: [38, -152, 36, 34], y: 9, m: 'plaza' },
   { id: 'hongya', r: [-37, -10.2, 58, 9.5, .268], y: 1.8, m: 'plaza' },
   { id: 'muelle', r: [108, -150, 26, 44], y: 1.8, m: 'loza' },
-  { id: 'parque', r: [-192, 150, 78, 82], y: 2.6, m: 'loza' },
+  { id: 'parque', r: [-192, 150, 78, 82], y: 2.6, m: 'parque' },
   { id: 'muro', r: [-62, 168, 50, 34], y: 2.8, m: 'tierra' },
   { id: 'cancha', r: [44, 158, 26, 20], y: 3, m: 'pasto' },
 ];
+// senderos del parque: [x0, z0, x1, z1, ancho]; lo demas es pasto
+export const PATHS = [[-168, 144, -186, 148, 13], [-196, 150, -196, 150, 34], [-206, 100, -206, 140, 12], [-206, 134, -200, 146, 12], [-152, 122, -192, 122, 14], [-192, 122, -206, 112, 11], [-153, 172, -198, 172, 12], [-198, 172, -198, 160, 11], [-226, 164, -206, 154, 11], [-224, 186, -196, 184, 9], [-162, 146, -160, 172, 10], [-168, 144, -160, 124, 10]];
+export const onPath = (x, z) => { let m = 1e9; for (const [a, b, c, d, w] of PATHS) { const L = (c - a) ** 2 + (d - b) ** 2, t = L ? Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / L)) : 0; m = Math.min(m, Math.hypot(x - a - t * (c - a), z - b - t * (d - b)) - w / 2); } return m; };
 // zonas: at = donde se activa; r = radio; cam = giro opcional
 export const ZONES = [
   { id: 'about', at: [-80, -89], r: 6, zh: '茶馆', py: 'cháguǎn', es: 'Casa de té', en: 'Tea house', sub: { es: 'Sobre mí e idiomas', en: 'About me and languages' } },
