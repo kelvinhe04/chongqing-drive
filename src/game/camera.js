@@ -1,0 +1,13 @@
+// Camara: vista fija en angulo como la de Bruno (por defecto) o persecucion
+import * as THREE from 'three'; import { camera } from '../core/engine.js'; import { clamp, lerp, damp } from '../core/util.js'; import { groundY } from '../world/ground.js';
+export const cam = { mode: 'fija', yaw: .49, pitch: .68, d: 30, zoom: 1, oy: 0, op: 0, shake: 0, f: new THREE.Vector3(), over: null, k: 0, t: 0, wide: 1.3, went: 0 }; const tgt = new THREE.Vector3(), des = new THREE.Vector3(), look = new THREE.Vector3(), cy = { y: 0 }, tmp = new THREE.Vector3(); let ay = 0;
+export function setMode(m) { cam.mode = m; }
+export function dragBy(dx, dy) { cam.oy -= dx * .005; cam.op = clamp(cam.op + dy * .0035, -.42, .62); cam.t = 0; }
+export function wheel(d) { cam.zoom = clamp(cam.zoom * (1 + Math.sign(d) * .08), .55, 1.75); }
+export function updateCam(dt, p, v, fw, boost, moving) {
+  cam.t += dt; const sp = v.length(), por = innerWidth < innerHeight; if (cam.mode === 'persecucion') { const h = Math.atan2(-fw.x, -fw.z); let d = h - ay; d = Math.atan2(Math.sin(d), Math.cos(d)); ay += d * (1 - Math.exp(-(sp > 2 ? 4.2 : 1.2) * dt)); if (cam.t > 1.6 && moving) { cam.oy = damp(cam.oy, 0, 3, dt); cam.op = damp(cam.op, 0, 3, dt); } }
+  const chase = cam.mode === 'persecucion', yaw = (chase ? ay : cam.yaw) + cam.oy, pit = clamp((chase ? .24 : cam.pitch) + cam.op, .07, 1.35), dist = (chase ? 8.6 + sp * .05 : cam.d + sp * .17) * cam.zoom * cam.wide * (por ? 1.22 : 1); if (sp > 5) cam.went = 1; if (cam.went) cam.wide = damp(cam.wide, 1, 1.2, dt);
+  tgt.copy(p).addScaledVector(v, chase ? .03 : .26); tgt.y = p.y + (chase ? 1.25 : .7); const k = 1 - Math.exp(-(chase ? 14 : 5.5) * dt); if (cam.f.distanceToSquared(tgt) > 3600) cam.f.copy(tgt); cam.f.lerp(tgt, k); des.set(Math.sin(yaw) * Math.cos(pit), Math.sin(pit), Math.cos(yaw) * Math.cos(pit)).multiplyScalar(dist).add(cam.f); if (chase) des.y = Math.max(des.y, groundY(des.x, des.z) + .7); look.copy(cam.f); let fov = (chase ? 52 : 28) + (boost ? (chase ? 12 : 5) : 0);
+  if (cam.over) { cam.k = Math.min(1, cam.k + dt * 1.6); } else cam.k = Math.max(0, cam.k - dt * (cam.rate ?? 1.8)); const o = cam.over ?? cam.last; if (o && cam.k > 0) { cam.last = o; const e = cam.k * cam.k * (3 - 2 * cam.k); des.lerp(o.p, e); look.lerp(o.t, e); fov = lerp(fov, o.fov ?? 28, e); }
+  camera.fov = damp(camera.fov, fov, 6, dt); camera.updateProjectionMatrix(); camera.position.copy(des); if (cam.shake > .001) { const s = cam.shake; camera.position.x += (Math.random() - .5) * s; camera.position.y += (Math.random() - .5) * s; cam.shake *= Math.exp(-7 * dt); } camera.lookAt(look); camera.updateMatrixWorld();
+}
